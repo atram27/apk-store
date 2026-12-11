@@ -122,9 +122,27 @@
       return String(n);
     }
 
+    function isSafeUrl(url) {
+      try {
+        const u = new URL(String(url ?? "").trim());
+        return u.protocol === "https:" || u.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
     function downloadApp(id) {
       const app = apps.find(a => a.id === id);
       if (!app) return;
+
+      if (app.type === "paid") {
+        if (!isSafeUrl(app.payUrl)) return;
+        bumpCount(id);
+        window.open(app.payUrl.trim(), "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      if (!app.apk) return;
       bumpCount(id);
       const a = document.createElement("a");
       a.href = app.apk;
@@ -152,6 +170,7 @@
           ? `<img src="${esc(app.icon)}" class="app-icon" alt="" onerror="this.outerHTML='<div class=&quot;app-icon&quot;>${esc(app.name.charAt(0).toUpperCase())}</div>'" />`
           : `<div class="app-icon">${esc(app.name.charAt(0).toUpperCase())}</div>`;
         const c = counts[app.id] ?? 0;
+        const btnLabel = app.type === "paid" ? "Get" : "Download";
         return `
           <div class="app-card">
             ${icon}
@@ -160,7 +179,7 @@
               <div class="app-sub">${esc(app.developer)} • ${esc(app.size)}</div>
               <div class="app-count">${fmt(c)} downloads</div>
             </div>
-            <button class="dl-btn" data-id="${esc(app.id)}">Download</button>
+            <button class="dl-btn" data-id="${esc(app.id)}">${btnLabel}</button>
           </div>`;
       }).join("");
     }
