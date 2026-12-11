@@ -90,12 +90,9 @@
   </div>
 
   <script>
-    // Counter service (free). Namespace ko apne naam se unique rakhein.
-    const COUNTER_NS = "atram27-apkstore";
-    const COUNTER_API = "https://api.counterapi.dev/v1/" + COUNTER_NS + "/";
-
+    const STORAGE_PREFIX = "apkstore_dl_v1_";
     let apps = [];
-    const counts = {};   // id -> number
+    const counts = {};
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -103,30 +100,20 @@
       }[c]));
     }
 
-    function counterKey(id) { return encodeURIComponent("dl-" + id); }
-
-    async function fetchCount(id) {
-      try {
-        const r = await fetch(COUNTER_API + counterKey(id));
-        if (!r.ok) return 0;
-        const d = await r.json();
-        return Number(d.count) || 0;
-      } catch (e) { return 0; }
+    function getSavedCount(id) {
+      const val = Number(localStorage.getItem(STORAGE_PREFIX + id));
+      return Number.isFinite(val) && val > 0 ? val : 0;
     }
 
-    async function bumpCount(id) {
-      counts[id] = (counts[id] || 0) + 1;
+    function saveCount(id, val) {
+      localStorage.setItem(STORAGE_PREFIX + id, String(val));
+    }
+
+    function bumpCount(id) {
+      const next = (counts[id] || 0) + 1;
+      counts[id] = next;
+      saveCount(id, next);
       render();
-      try {
-        const r = await fetch(COUNTER_API + counterKey(id) + "/up", { keepalive: true });
-        if (r.ok) {
-          const d = await r.json();
-          if (typeof d.count === "number") {
-            counts[id] = d.count;
-            render();
-          }
-        }
-      } catch (e) {}
     }
 
     function fmt(n) {
@@ -139,14 +126,12 @@
       const app = apps.find(a => a.id === id);
       if (!app) return;
       bumpCount(id);
-      setTimeout(() => {
-        const a = document.createElement("a");
-        a.href = app.apk;
-        a.download = app.name + ".apk";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }, 300);
+      const a = document.createElement("a");
+      a.href = app.apk;
+      a.download = app.name + ".apk";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
 
     function render() {
@@ -166,14 +151,14 @@
         const icon = app.icon
           ? `<img src="${esc(app.icon)}" class="app-icon" alt="" onerror="this.outerHTML='<div class=&quot;app-icon&quot;>${esc(app.name.charAt(0).toUpperCase())}</div>'" />`
           : `<div class="app-icon">${esc(app.name.charAt(0).toUpperCase())}</div>`;
-        const c = counts[app.id];
+        const c = counts[app.id] ?? 0;
         return `
           <div class="app-card">
             ${icon}
             <div class="app-meta">
               <div class="app-name">${esc(app.name)}</div>
               <div class="app-sub">${esc(app.developer)} • ${esc(app.size)}</div>
-              <div class="app-count">${c === undefined ? "..." : fmt(c)} downloads</div>
+              <div class="app-count">${fmt(c)} downloads</div>
             </div>
             <button class="dl-btn" data-id="${esc(app.id)}">Download</button>
           </div>`;
@@ -195,8 +180,7 @@
           '<div class="empty">apps.json load nahi hui.</div>';
         return;
       }
-      render();
-      await Promise.all(apps.map(async a => { counts[a.id] = await fetchCount(a.id); }));
+      apps.forEach(a => { counts[a.id] = getSavedCount(a.id); });
       render();
     }
     init();
