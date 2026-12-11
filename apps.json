@@ -6,5 +6,15 @@
     "size": "5.4 MB",
     "icon": "icons/giant-build.jpg",
     "apk": "giant-build.apk"
+  },
+  {
+    "id": "pro-pack",
+    "name": "Pro Pack",
+    "developer": "atramumesh08-stack",
+    "size": "5.3 MB",
+    "type": "paid",
+    "payUrl": "https://atramumesh08-stack.itch.io/pro-pack",
+    "icon": "icons/pro-pack.jpg",
+    "apk": ""
   }
 ]
