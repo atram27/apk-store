@@ -115,17 +115,18 @@
     }
 
     async function bumpCount(id) {
+      counts[id] = (counts[id] || 0) + 1;
+      render();
       try {
-        const r = await fetch(COUNTER_API + counterKey(id) + "/up");
-        const d = await r.json();
-        if (typeof d.count === "number") {
-          counts[id] = d.count;
-          render();
+        const r = await fetch(COUNTER_API + counterKey(id) + "/up", { keepalive: true });
+        if (r.ok) {
+          const d = await r.json();
+          if (typeof d.count === "number") {
+            counts[id] = d.count;
+            render();
+          }
         }
-      } catch (e) {
-        counts[id] = (counts[id] || 0) + 1;
-        render();
-      }
+      } catch (e) {}
     }
 
     function fmt(n) {
@@ -137,13 +138,15 @@
     function downloadApp(id) {
       const app = apps.find(a => a.id === id);
       if (!app) return;
-      const a = document.createElement("a");
-      a.href = app.apk;
-      a.download = app.name + ".apk";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
       bumpCount(id);
+      setTimeout(() => {
+        const a = document.createElement("a");
+        a.href = app.apk;
+        a.download = app.name + ".apk";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }, 300);
     }
 
     function render() {
