@@ -1,0 +1,10 @@
+[
+  {
+    "id": "giant-build",
+    "name": "Giant build",
+    "developer": "Game",
+    "size": "5.4 MB",
+    "icon": "icons/giant-build.jpg",
+    "apk": "apk/giant-build.apk"
+  }
+]
